@@ -31,40 +31,44 @@ export async function getAdminStats() {
 }
 
 export async function getStudentCourseProgress(userId: string, courseId: string) {
-  const supabase = await createClient()
+  try {
+    const supabase = await createClient()
 
-  // 1. Get total lessons in this course
-  // We need to join sub_courses -> lessons
-  const { data: subCourses, error: scError } = await supabase
-    .from('sub_courses')
-    .select('id, lessons(id)')
-    .eq('course_id', courseId)
-    .eq('is_published', true)
+    // 1. Get total lessons in this course
+    // We need to join sub_courses -> lessons
+    const { data: subCourses, error: scError } = await supabase
+      .from('sub_courses')
+      .select('id, lessons(id)')
+      .eq('course_id', courseId)
+      .eq('is_published', true)
 
-  if (scError) throw scError
+    if (scError) return 0
 
-  let totalLessons = 0
-  const lessonIds: string[] = []
+    let totalLessons = 0
+    const lessonIds: string[] = []
 
-  subCourses?.forEach((sc: any) => {
-    sc.lessons?.forEach((l: any) => {
-      totalLessons++
-      lessonIds.push(l.id)
+    subCourses?.forEach((sc: any) => {
+      sc.lessons?.forEach((l: any) => {
+        totalLessons++
+        lessonIds.push(l.id)
+      })
     })
-  })
 
-  if (totalLessons === 0) return 0 // Prevent division by zero
+    if (totalLessons === 0) return 0 // Prevent division by zero
 
-  // 2. Count how many of these lessons the user has completed
-  const { count: completedCount, error: progError } = await supabase
-    .from('lesson_progress')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('is_completed', true)
-    .in('lesson_id', lessonIds)
+    // 2. Count how many of these lessons the user has completed
+    const { count: completedCount, error: progError } = await supabase
+      .from('lesson_progress')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('is_completed', true)
+      .in('lesson_id', lessonIds)
 
-  if (progError) throw progError
+    if (progError) return 0
 
-  // Calculate percentage
-  return Math.round(((completedCount || 0) / totalLessons) * 100)
+    // Calculate percentage
+    return Math.round(((completedCount || 0) / totalLessons) * 100)
+  } catch {
+    return 0
+  }
 }

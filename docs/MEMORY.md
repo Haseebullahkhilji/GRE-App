@@ -6,7 +6,7 @@
 GRE Tutoring SaaS Platform
 
 ## Current Objective
-Build a secure online GRE tutoring and preparation platform primarily for Pakistani students and later international markets.
+Build a secure online GRE tutoring and preparation platform primarily for Pakistani students and later international markets — now extended with Byjus-style engagement, live-class, and personalization modules, on GRE's own single-tenant architecture.
 
 ## Current Product Model
 ```text
@@ -16,59 +16,23 @@ GRE Course
 ↓
 Lessons
 ↓
-Videos
+Videos / Quizzes / Questions
 ↓
-Quizzes
-↓
-Questions
+(new) Live Classes, Doubt Threads, Gamification, Personalization, Parent Connect
 ```
 
 The number 44 is data-driven and must not be hard-coded into business logic.
 
 ## Purchase Model
-Two core purchase methods:
-```text
-Complete Course
-Individual Sub-course
-```
+Unchanged: `Complete Course` and `Individual Sub-course`, represented through entitlements.
 
-Access must be represented through entitlements.
+## Technology (unchanged core + new additions)
 
-## Recommended Technology
+### Core (unchanged)
+Next.js + TypeScript, Tailwind CSS, shadcn/ui, Supabase (Postgres, Auth, RLS), Zod, React Hook Form, Vitest + Playwright, Flutter (mobile, later), dedicated DRM video provider, payment provider abstraction (Easypaisa/JazzCash/Card/Manual).
 
-### Web
-Next.js + TypeScript
-
-### Styling
-Tailwind CSS
-
-### UI
-shadcn/ui
-
-### Backend
-Supabase + PostgreSQL + Auth + RLS
-
-### Validation
-Zod
-
-### Forms
-React Hook Form
-
-### Testing
-Vitest + Playwright
-
-### Mobile
-Flutter later
-
-### Video
-Dedicated DRM provider
-
-### Payments
-Provider abstraction:
-- Easypaisa
-- JazzCash
-- Card
-- Manual
+### New (from Byjus module merge)
+LiveKit or 100ms (live classes), WhatsApp Business API + push (Parent Connect, reminders), Claude API (AI doubt resolution, personalization), `pg_cron` (leaderboard/streak jobs), Recharts (admin charts), PostHog or existing analytics provider.
 
 ## Critical Architecture Decisions
 
@@ -76,15 +40,10 @@ Provider abstraction:
 Use PostgreSQL as the system of record.
 
 ### Decision 002 — Entitlements
-Do not store access only as direct user/course fields.
-
-Use:
-```text
-entitlements
-```
+Access is never stored only as direct user/course fields — always through `entitlements`.
 
 ### Decision 003 — Payment Abstraction
-Application business logic must not directly depend on one payment provider.
+Business logic must not directly depend on one payment provider.
 
 ### Decision 004 — Server-Side Payment Verification
 Frontend redirects never grant access.
@@ -93,26 +52,21 @@ Frontend redirects never grant access.
 Historical order items store the price used at purchase time.
 
 ### Decision 006 — DRM
-Protected video uses a dedicated DRM-capable provider.
+Protected video uses a dedicated DRM-capable provider (kept, not downgraded to signed-URL-only, despite Byjus using the lighter-weight pattern).
 
 ### Decision 007 — Session Security
 Do not use one-IP-per-user as the primary account-sharing control.
 
-## Security Principles
-- Authentication.
-- RLS.
-- Server-side authorization.
-- Entitlement checks.
-- Temporary video authorization.
-- Dynamic watermarking where supported.
-- Session controls.
-- Device controls.
-- Rate limiting.
-- Audit logging.
-- Secret protection.
+### Decision 008 — Design/Module Merge with Byjus Platform *(new)*
+GRE keeps its own product identity, single-tenant model, and Next.js/Supabase architecture. Byjus Platform's **design system structure** (dual-register philosophy, typography, spacing, component patterns, motion, page inventory) and **feature module set** (gamification, live classes, doubt resolution, adaptive assessment, parent connect, personalization/AI, career guidance) are adopted. Byjus's **color palette** is explicitly not adopted — GRE keeps its own navy/blue academic palette, remapped onto Byjus's token naming convention. Byjus's **multi-tenancy model and institute-ERP module** (admissions, fees, library, staff/SIS) are explicitly excluded — they don't fit GRE's direct-to-student business model. Decided during the DESIGN/PHASES/RULES/SYSTEM_ARCHITECTURE merge.
+
+## Security Principles (unchanged, applies to new modules too)
+Authentication, RLS, server-side authorization, entitlement checks, temporary video authorization, dynamic watermarking where supported, session controls, device controls, rate limiting, audit logging, secret protection. Gamification, Parent Connect, and AI features must never become an alternate path to content access.
 
 ## Current Phase
-Phase 12 — Production Launch ✅ MVP Complete
+Phase 12 — Production Launch: **code-complete, ops-verification pending.** (Distinguishing this from "MVP fully accepted" — see Known Risks. Production credentials, live monitoring, and DRM/payment production configuration are not yet confirmed live.)
+
+New phases 13–18 (Live Classes & Doubt Resolution, Gamification, Parent Connect, Mobile, Personalization & AI, Localization/Scale/Polish) are scoped in `PHASES.md` but not started.
 
 ## Completed
 - Product concept, specifications, architecture, rules, phases, design system, memory structure.
@@ -129,10 +83,11 @@ Phase 12 — Production Launch ✅ MVP Complete
 - Pakistan Payments: multi-provider checkout gateway, server-side webhook reconciliation, Admin Payment Management.
 - Security Hardening: RLS hardening migration, IP rate limiting, session/device tracking, Audit Log UI, HTTP security headers.
 - Admin Operations: Student directory + drill-down profiles, Manual Access Grant/Revoke, Coupon management.
-- Production Launch: vercel.json, .env.example, /api/health endpoint, global error.tsx, custom not-found.tsx, legal pages (/privacy, /terms, /refund), production landing page.
+- Production Launch scaffolding: vercel.json, .env.example, /api/health endpoint, global error.tsx, custom not-found.tsx, legal pages (/privacy, /terms, /refund), production landing page.
+- **Byjus module merge:** `SYSTEM_ARCHITECTURE.md`, `RULES.md`, `PHASES.md`, `DESIGN.md` updated to fold in Byjus's design system and new feature modules (see Decision 008).
 
 ## In Progress
-Ready for production deployment. Awaiting real Supabase + Vercel credentials.
+Ready for production deployment. Awaiting real Supabase + Vercel credentials. New Phase 13 (Live Classes & Doubt Resolution) is next in sequence once Phase 12 ops items close.
 
 ## Next Work
 Manual steps required:
@@ -141,9 +96,10 @@ Manual steps required:
 3. Add custom domain in Vercel dashboard.
 4. Obtain JazzCash/Easypaisa merchant credentials.
 5. Configure UptimeRobot to monitor /api/health.
+6. Pick a live-streaming vendor (LiveKit vs. 100ms) before starting Phase 13.
+7. Confirm final Poppins vs. an alternate heading font with a quick visual check against the navy/blue palette.
 
 ## MVP Priorities
-The implementation priority is:
 ```text
 Security
 ↓
@@ -157,33 +113,29 @@ Progress
 ↓
 Analytics
 ↓
-Growth features
+Growth features (gamification, live classes, personalization, parent connect)
 ```
 
 Do not prioritize feature count over reliability.
 
 ## Important Constraints
-Primary market: Pakistan
-
-Primary currency: PKR
-
-Primary platform: Web
-
-Secondary platform: Flutter mobile
+Primary market: Pakistan. Primary currency: PKR. Primary platform: Web. Secondary platform: Flutter mobile. Tenancy: single-tenant (unchanged by the Byjus merge).
 
 ## Pending Decisions
-Before production:
+Before production / before starting new phases:
 - Final payment provider contracts.
 - Final DRM provider.
 - Final email provider.
-- Analytics provider.
+- Analytics provider (existing vs. PostHog).
 - Production hosting configuration.
-- Refund policy.
-- Privacy policy.
-- Terms of service.
+- Refund policy, privacy policy, terms of service.
 - Student support workflow.
 - Exact device/session limits.
 - Tax/fee treatment where applicable.
+- Live-streaming vendor: LiveKit vs. 100ms.
+- **Parent Connect product-market fit:** GRE's audience is adult grad-school applicants, not K-12 students — validate real demand before investing heavily in Phase 15 (see `PHASES.md` Phase 15 note).
+- Content review/versioning workflow for the question bank (originality/licensing review states — not yet in the `questions` table).
+- Admin role granularity (single "Admin" role today; content vs. payments vs. tutor-moderation duties aren't split).
 
 ## Known Risks
 
@@ -191,43 +143,25 @@ Before production:
 Provider APIs, requirements, commercial terms, and approval processes may vary.
 
 ### Security Risk
-No online system can guarantee zero piracy or zero screen recording.
+No online system can guarantee zero piracy or zero screen recording — this now also applies to live-class recordings, not just on-demand lessons.
 
 ### Account Sharing Risk
 Device/session controls reduce abuse but may generate false positives.
 
 ### Content Risk
-GRE curriculum and questions must be original, licensed, or otherwise legally authorized for use.
+GRE curriculum and questions must be original, licensed, or otherwise legally authorized for use. No formal review workflow exists yet (see Pending Decisions).
 
 ### Operations Risk
 Manual payment reconciliation needs a clear admin workflow.
 
-## AI Agent Rules
+### New Module Fit Risk
+Gamification and live classes are well-understood wins for engagement; Parent Connect's fit for an adult-applicant product is unvalidated and should not be over-invested in before real usage signal.
 
-Do not:
-- Remove authentication.
-- Disable RLS.
-- Remove entitlement checks.
-- Expose secrets.
-- Grant access from frontend-only payment confirmation.
-- Expose permanent premium video URLs.
-- Introduce unrelated frameworks.
-- Change core architecture without documentation.
-- Build future phases before the current phase is accepted.
+## AI Agent Rules
+See `RULES.md` §28 (AI Boundary Rules) for the current, authoritative list — kept there rather than duplicated here to avoid drift between the two files.
 
 ## Memory Update Policy
-
-Update this file after meaningful work.
-
-Maintain:
-- Current phase.
-- Completed work.
-- In-progress work.
-- Known bugs.
-- Important decisions.
-- Pending decisions.
-
-Keep it factual and concise.
+Update this file after meaningful work. Maintain: current phase, completed work, in-progress work, known bugs, important decisions, pending decisions. Keep it factual and concise.
 
 ## Last Updated
-2026-09-07
+2026-09-08

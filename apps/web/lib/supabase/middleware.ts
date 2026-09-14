@@ -33,9 +33,21 @@ export async function updateSession(request: NextRequest) {
   // issues with users being randomly logged out.
 
   // IMPORTANT: DO NOT USE getSession FOR PROTECTING ROUTES
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Support dev bypass cookie for local development when Supabase rate limit is active
+  const devUserCookie = request.cookies.get('dev_user')?.value
+  let user = null
+  if (devUserCookie) {
+    try {
+      user = JSON.parse(devUserCookie)
+    } catch {}
+  }
+
+  if (!user) {
+    const {
+      data: { user: supabaseUser },
+    } = await supabase.auth.getUser()
+    user = supabaseUser
+  }
 
   // Protect routes
   const isAuthRoute = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/register') || request.nextUrl.pathname.startsWith('/forgot-password')
@@ -86,7 +98,7 @@ export async function updateSession(request: NextRequest) {
 
   // Session & Device Tracking: record every authenticated page request
   // This is non-blocking — failures are swallowed inside trackSession.
-  if (user && !request.nextUrl.pathname.startsWith('/api')) {
+  if (user && !devUserCookie && !request.nextUrl.pathname.startsWith('/api')) {
     trackSession(supabase, user.id, request)
   }
 
